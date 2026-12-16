@@ -4,6 +4,12 @@
  *
  * Multiple parameters of the same name will be stored as an array on the returned object.
  *
+ * The query is decoded as a form-encoded (`application/x-www-form-urlencoded`) query,
+ * the same way `URLSearchParams` and the SolarNetwork servlet container do: `+` is decoded
+ * as a space, everything after the first `=` is the value (so values can contain `=`),
+ * and a name without any `=` is given an empty value. Parameters with an empty name are
+ * ignored.
+ *
  * @param search - the query portion of the URL, which may optionally include the leading `?` character
  * @param multiValueKeys - if provided, a set of keys for which to always treat
  *                                       as a multi-value array, even if there is only one value
