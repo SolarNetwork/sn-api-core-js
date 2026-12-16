@@ -4,6 +4,12 @@
  *
  * Multiple parameters of the same name will be stored as an array on the returned object.
  *
+ * The query is decoded as a form-encoded (`application/x-www-form-urlencoded`) query,
+ * the same way `URLSearchParams` and the SolarNetwork servlet container do: `+` is decoded
+ * as a space, everything after the first `=` is the value (so values can contain `=`),
+ * and a name without any `=` is given an empty value. Parameters with an empty name are
+ * ignored.
+ *
  * @param search - the query portion of the URL, which may optionally include the leading `?` character
  * @param multiValueKeys - if provided, a set of keys for which to always treat
  *                                       as a multi-value array, even if there is only one value
@@ -14,31 +20,25 @@ function urlQueryParse(
 	multiValueKeys?: Set<string>
 ): Record<string, string | string[]> {
 	const params = {} as Record<string, string | string[]>;
-	let pairs: string[];
-	let pair: string[];
-	let i, len, k, v;
-	if (search !== undefined && search.length > 0) {
-		// remove any leading ? character
-		if (search.match(/^\?/)) {
-			search = search.substring(1);
+	if (!search) {
+		return params;
+	}
+	// URLSearchParams removes any leading ? character
+	for (const [k, v] of new URLSearchParams(search)) {
+		if (!k) {
+			continue;
 		}
-		pairs = search.split("&");
-		for (i = 0, len = pairs.length; i < len; i++) {
-			pair = pairs[i].split("=", 2);
-			if (pair.length === 2) {
-				k = decodeURIComponent(pair[0]);
-				v = decodeURIComponent(pair[1]);
-				if (params[k]) {
-					if (!Array.isArray(params[k])) {
-						params[k] = [params[k] as string]; // turn into array;
-					}
-					(params[k] as string[]).push(v);
-				} else if (multiValueKeys && multiValueKeys.has(k)) {
-					params[k] = [v];
-				} else {
-					params[k] = v;
-				}
+		if (Object.prototype.hasOwnProperty.call(params, k)) {
+			let vals = params[k];
+			if (!Array.isArray(vals)) {
+				vals = [vals]; // turn into array
+				params[k] = vals;
 			}
+			vals.push(v);
+		} else if (multiValueKeys && multiValueKeys.has(k)) {
+			params[k] = [v];
+		} else {
+			params[k] = v;
 		}
 	}
 	return params;

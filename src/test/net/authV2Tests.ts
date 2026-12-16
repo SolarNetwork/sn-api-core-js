@@ -547,6 +547,49 @@ test("url:queryParams", (t) => {
 	);
 });
 
+test("url:queryParams:decodedAsServer", (t) => {
+	// GIVEN
+	const reqDate = getTestDate();
+	const url =
+		"https://example.com:8443/path?b=2&a=x%20y&a=z+w&c=p=q&flag&d=%2B%26";
+
+	// the server decodes `+` as a space, keeps `=` in a value, gives a bare name an empty
+	// value, and keeps repeated values in order; its canonical query sorts the names
+	const params = new MultiMap();
+	params.add("b", "2");
+	params.add("a", "x y");
+	params.add("a", "z w");
+	params.add("c", "p=q");
+	params.add("flag", "");
+	params.add("d", "+&");
+	const expected = new AuthV2(TEST_TOKEN_ID)
+		.date(reqDate)
+		.host("example.com:8443")
+		.path("/path")
+		.queryParams(params);
+
+	// WHEN
+	const builder = new AuthV2(TEST_TOKEN_ID);
+	builder.date(reqDate).url(url);
+
+	// THEN
+	t.is(
+		builder.canonicalQueryParameters(),
+		"a=x%20y&a=z%20w&b=2&c=p%3Dq&d=%2B%26&flag=",
+		"canonical query matches server"
+	);
+	t.is(
+		builder.buildCanonicalRequestData(),
+		"GET\n/path\na=x%20y&a=z%20w&b=2&c=p%3Dq&d=%2B%26&flag=\ndate:Tue, 25 Apr 2017 14:30:00 GMT\nhost:example.com:8443\ndate;host\n" +
+			AuthV2.EMPTY_STRING_SHA256_HEX
+	);
+	t.is(
+		builder.build(TEST_TOKEN_SECRET),
+		expected.build(TEST_TOKEN_SECRET),
+		"signature matches explicitly decoded parameters"
+	);
+});
+
 test("url:httpsStandardPort", (t) => {
 	const reqDate = getTestDate();
 	const url = "https://example.com:443/path";
